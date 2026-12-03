@@ -1,5 +1,7 @@
 # ZLDRZS
 
+![ZLDRZS logo](brand/zldrzs-logo.png)
+
 **ZLDRZS** (pronounced *Zaldrizes*) — mission control for a team of AI agents.
 
 > *Zaldrīzes buzdari iksos daor* — "A dragon is not a slave."

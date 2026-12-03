@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-label="ZLDRZS logo">
+  <title>ZLDRZS — Zaldrizes, the dragon</title>
+  <defs>
+    <filter id="amberGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Dragon head mark: geometric constellation, cyan nodes and lines, amber hubs -->
+  <g fill="none" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- outline -->
+    <path d="M560 205 L505 170 L445 140 L330 55 L265 70 L185 100 L140 165 L130 245 L210 325 L320 315 L430 280 L505 240 Z"/>
+    <!-- interior triangulation -->
+    <path d="M505 170 L435 185 L445 140 L395 165 L435 185 L380 225 L325 205 L395 165 L325 205 L235 255 L380 225 L320 315 L380 225 L430 280 L380 225 L380 270 L320 315 L380 270 L430 280 L435 185 L480 205 L560 205 L480 205 L505 240 L480 205 L430 280 L505 170 L480 205"/>
+    <path d="M330 55 L325 205 L265 70 L325 205 L185 100 L325 205 L140 165 L325 205 L130 245 L235 255 L210 325 L235 255 L320 315"/>
+  </g>
+
+  <!-- cyan nodes -->
+  <g fill="#22d3ee">
+    <circle cx="560" cy="205" r="4.5"/><circle cx="505" cy="170" r="4.5"/><circle cx="445" cy="140" r="4.5"/>
+    <circle cx="330" cy="55" r="4.5"/><circle cx="265" cy="70" r="4.5"/><circle cx="185" cy="100" r="4.5"/>
+    <circle cx="140" cy="165" r="4.5"/><circle cx="130" cy="245" r="4.5"/><circle cx="210" cy="325" r="4.5"/>
+    <circle cx="320" cy="315" r="4.5"/><circle cx="430" cy="280" r="4.5"/><circle cx="505" cy="240" r="4.5"/>
+    <circle cx="380" cy="225" r="4"/><circle cx="395" cy="165" r="4"/><circle cx="480" cy="205" r="4"/><circle cx="380" cy="270" r="4"/>
+  </g>
+
+  <!-- amber hubs (eye, head centre, neck, snout) -->
+  <g fill="#f59e0b" filter="url(#amberGlow)">
+    <circle cx="435" cy="185" r="7"/>
+    <circle cx="325" cy="205" r="7"/>
+    <circle cx="235" cy="255" r="7"/>
+    <circle cx="480" cy="205" r="5.5"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="320" y="478" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="300" letter-spacing="18" fill="#22d3ee">ZLDRZS</text>
+</svg>

@@ -30,3 +30,7 @@ Thumbs.db
 
 # Local test artifacts
 /tmp/
+
+# Media tool metadata (not part of the brand)
+brand/media-generation-*.json
+brand/media-generation-last-upload-handles.json

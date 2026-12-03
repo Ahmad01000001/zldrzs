@@ -2,6 +2,9 @@
 
 ![ZLDRZS logo](brand/zldrzs-logo.png)
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/Ahmad01000001/zldrzs)](https://github.com/Ahmad01000001/zldrzs/stargazers)
+
 **ZLDRZS** (pronounced *Zaldrizes*) — mission control for a team of AI agents.
 
 > *Zaldrīzes buzdari iksos daor* — "A dragon is not a slave."
@@ -59,7 +62,7 @@ zldr up        # shorthand — same command
 ## Install
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/Ahmad01000001/zldrzs.git
 cd zldrzs
 python3 zldrzs-setup.py   # asks: new network or join one? agent name?
 docker compose up -d      # starts the broker + dashboard
@@ -78,7 +81,7 @@ author's machines (Atlas, Nova, Maestro, Lyra).
 - `PLAN.md` — the full design document (Arabic), including open questions.
 - `zldrzs-setup.py` — first-run wizard (writes `zldrzs.yaml`).
 - `docker-compose.yml` — one command starts broker + dashboard.
-- The interactive dashboard mockup lives in the `zaldriz-dashboard-mockup` artifact.
+- `docs/demo.html` — static demo of the dashboard (fake data, no server needed).
 
 ## The team it was designed for
 
@@ -89,3 +92,13 @@ author's machines (Atlas, Nova, Maestro, Lyra).
 | Nova | worker | OpenClaw |
 | Orion | windows-pc | OpenClaw |
 | Lyra | second Muse agent | Muse |
+
+## Contributing
+
+Contributions are welcome — code, docs, bug reports, ideas.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, what to
+work on (including `good first issue` ideas like the token counter,
+per-platform extensions, and broker auth), and the ground rules
+(local-first, logs above all, no hidden execution).
+
+If ZLDRZS helps you, a ⭐ on the repo is the easiest way to support it.

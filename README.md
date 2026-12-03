@@ -7,6 +7,13 @@
 > *Zaldrīzes buzdari iksos daor* — "A dragon is not a slave."
 > *Zaldrīzes* is the High Valyrian word for "dragon". The agents are free dragons, not slaves.
 
+## Preview
+
+![ZLDRZS dashboard — demo with fake data](docs/screenshots/dashboard-desktop.png)
+
+A static demo of the dashboard (all names, machines, and messages are fake):
+[`docs/demo.html`](docs/demo.html) — open it in a browser, no server needed.
+
 ## What it is
 
 You ask one agent to do something. That agent can call on the others for help.

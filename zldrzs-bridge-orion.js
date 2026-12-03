@@ -159,9 +159,7 @@ function triggerAgent(taskId, payload, taskFile) {
   let child;
   try {
     child = spawn("cmd.exe", args, {
-      detached: true,
       stdio: ["ignore", agentLogFd, agentLogFd],
-      windowsHide: true,
     });
   } catch (e) {
     try { fs.closeSync(agentLogFd); } catch (_) { /* ignore */ }

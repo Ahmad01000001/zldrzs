@@ -306,12 +306,12 @@
     catch (e) { return null; }
   }
   function agentColor(id) {
-    if (id === "ahmad") return "#e8e8e8";
+    if (id === "user") return "#e8e8e8";
     var a = state.agents.find(function (x) { return x.id === id; });
     return a ? a.color : "#8b98a9";
   }
   function agentName(id) {
-    if (id === "ahmad") return "Ahmad";
+    if (id === "user") return "User";
     var a = state.agents.find(function (x) { return x.id === id; });
     return a ? a.name : id;
   }
@@ -555,7 +555,7 @@
     var agent = document.getElementById("task-agent").value;
     var task = {
       task_id: makeTaskId(),
-      from: "ahmad",
+      from: "user",
       to: agent,
       title: text.length > 60 ? text.slice(0, 60) + "…" : text,
       body: text,
@@ -579,7 +579,7 @@
     if (!text) return;
     var btn = document.getElementById("chat-send");
     btn.disabled = true;
-    postPublish("zldrzs/chat", {from: "ahmad", text: text}).then(function (res) {
+    postPublish("zldrzs/chat", {from: "user", text: text}).then(function (res) {
       btn.disabled = false;
       if (res.json && res.json.ok) { input.value = ""; input.focus(); }
       else { alert("Failed to post: " + ((res.json && res.json.error) || res.http)); }

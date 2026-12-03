@@ -261,8 +261,8 @@ def on_mqtt_message(client, userdata, msg):
     if topic == "zldrzs/chat":
         # Only the user's messages are routed (never agents' or maestro's):
         # the server never publishes chat itself, and this stops loops.
-        if data and data.get("from") == "ahmad" and isinstance(data.get("text"), str):
-            route_mentions("ahmad", data["text"], 0, "chat-mention")
+        if data and data.get("from") == "user" and isinstance(data.get("text"), str):
+            route_mentions("user", data["text"], 0, "chat-mention")
     else:
         m_res = re.match(r"zldrzs/results/([^/]+)$", topic)
         if m_res and data and isinstance(data.get("result"), str):

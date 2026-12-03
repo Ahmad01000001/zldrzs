@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZLDRZS — Mission Control Dashboard (Demo)</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #11161d;
+    --panel: #161c26;
+    --panel2: #1b2330;
+    --border: #2a3342;
+    --text: #e6e9ee;
+    --muted: #8b98a9;
+    --accent: #e64a19;
+    --green: #43a047;
+    --red: #e53935;
+    --amber: #fb8c00;
+    --blue: #4a90d9;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* ---------- top bar ---------- */
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 10px 16px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+  .wordmark { font-size: 22px; font-weight: 800; letter-spacing: 2px; color: #fff; }
+  .logo-mark { height: 34px; width: auto; vertical-align: -8px; margin-right: 8px; }
+  .subtitle { color: var(--muted); font-size: 12px; margin-left: -8px; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--panel2); border: 1px solid var(--border);
+    font-size: 12px; color: var(--text); white-space: nowrap;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.ok .dot { background: var(--green); }
+  .pill.demo .dot { background: var(--amber); }
+  .pill b { font-weight: 700; }
+  /* ---------- layout ---------- */
+  main {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 280px 1fr 340px;
+    gap: 12px;
+    padding: 12px;
+  }
+  .col { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .panel h2 {
+    margin: 0; padding: 10px 14px;
+    font-size: 13px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-body { padding: 10px 12px; overflow-y: auto; min-height: 0; }
+  /* ---------- agents ---------- */
+  .agent-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--muted);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .agent-head { display: flex; align-items: center; gap: 8px; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #666; flex: none; }
+  .status-dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.offline { background: var(--red); }
+  .agent-name { font-weight: 700; }
+  .agent-status { margin-left: auto; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .agent-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .agent-task { margin-top: 6px; font-size: 12px; }
+  .agent-task .lbl { color: var(--muted); }
+  .agent-tokens { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .agent-tokens b { color: var(--text); }
+  /* ---------- center / tabs ---------- */
+  .center { min-height: 0; }
+  .tabs { display: flex; gap: 4px; padding: 8px 10px 0; }
+  .tab {
+    padding: 6px 14px; border-radius: 8px 8px 0 0;
+    background: transparent; border: 1px solid transparent; border-bottom: none;
+    color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .tab.active { background: var(--panel2); color: var(--text); border-color: var(--border); }
+  .tabview { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .tabview.active { display: flex; }
+  /* chat */
+  #chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { max-width: 92%; padding: 8px 11px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--border); }
+  .msg .who { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .msg .time { font-size: 10px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .msg .body { white-space: pre-wrap; word-break: break-word; }
+  .msg.task { border-left: 4px solid var(--amber); }
+  .msg.result-ok { border-left: 4px solid var(--green); }
+  .msg.result-fail { border-left: 4px solid var(--red); }
+  .msg.maestro { border-left: 4px solid var(--accent); }
+  .send-row { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+  .send-row select, .send-row input {
+    background: var(--bg2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+  }
+  .send-row input { flex: 1; min-width: 0; }
+  .send-row button {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .send-hint { padding: 0 12px 10px; color: var(--muted); font-size: 11px; }
+  /* logs */
+  .log-tools { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .log-tools input {
+    flex: 1; background: var(--bg2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px;
+  }
+  .log-tools label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  #log-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+  .log-line { padding: 3px 0; border-bottom: 1px solid #1c2431; word-break: break-word; }
+  .log-line .lt { color: var(--muted); margin-right: 8px; }
+  .log-line .ltopic { color: var(--blue); margin-right: 8px; }
+  /* board */
+  .kanban { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .kcol h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .kcol h3 .count { color: var(--text); }
+  .kcard {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 8px;
+  }
+  .kcard .t { font-weight: 600; }
+  .kcard .m { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .kcard.failed { border-left: 4px solid var(--red); }
+  .kcard.done { border-left: 4px solid var(--green); }
+  .kcard.running { border-left: 4px solid var(--amber); }
+  .empty { color: var(--muted); font-size: 12px; padding: 4px 0; }
+  /* ---------- responsive ---------- */
+  @media (max-width: 1200px) {
+    main { grid-template-columns: 240px 1fr 300px; }
+  }
+  @media (max-width: 900px) {
+    body { overflow: auto; height: auto; }
+    main { display: flex; flex-direction: column; overflow: visible; }
+    .col { min-height: 0; }
+    #chat-col { order: 1; min-height: 70vh; }
+    #agents-col { order: 2; }
+    #board-col { order: 3; }
+    .panel-body, #chat-log, .kanban, #log-list { overflow-y: visible; }
+    #chat-log { min-height: 40vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wordmark"><svg class="logo-mark" viewBox="0 0 640 400" role="img" aria-label="ZLDRZS dragon mark"><g fill="none" stroke="#22d3ee" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"><path d="M560 205 L505 170 L445 140 L330 55 L265 70 L185 100 L140 165 L130 245 L210 325 L320 315 L430 280 L505 240 Z"/><path d="M505 170 L435 185 L445 140 L395 165 L435 185 L380 225 L325 205 L395 165 L325 205 L235 255 L380 225 L320 315 L380 225 L430 280 L380 225 L380 270 L320 315 L380 270 L430 280 L435 185 L480 205 L560 205 L480 205 L505 240 L480 205 L430 280 L505 170 L480 205"/><path d="M330 55 L325 205 L265 70 L325 205 L185 100 L325 205 L140 165 L325 205 L130 245 L235 255 L210 325 L235 255 L320 315"/></g><g fill="#22d3ee"><circle cx="560" cy="205" r="14"/><circle cx="505" cy="170" r="14"/><circle cx="445" cy="140" r="14"/><circle cx="330" cy="55" r="14"/><circle cx="265" cy="70" r="14"/><circle cx="185" cy="100" r="14"/><circle cx="140" cy="165" r="14"/><circle cx="130" cy="245" r="14"/><circle cx="210" cy="325" r="14"/><circle cx="320" cy="315" r="14"/><circle cx="430" cy="280" r="14"/><circle cx="505" cy="240" r="14"/><circle cx="380" cy="225" r="11"/><circle cx="395" cy="165" r="11"/><circle cx="480" cy="205" r="11"/><circle cx="380" cy="270" r="11"/></g><g fill="#f59e0b"><circle cx="435" cy="185" r="18"/><circle cx="325" cy="205" r="18"/><circle cx="235" cy="255" r="18"/><circle cx="480" cy="205" r="14"/></g></svg>ZLDRZS</div>
+  <div class="subtitle">Zaldrizes &mdash; Mission Control</div>
+  <div class="spacer"></div>
+  <span class="pill demo"><span class="dot"></span><span>Demo &mdash; fake data</span></span>
+  <span class="pill ok"><span class="dot"></span><span>Broker connected</span></span>
+  <span class="pill"><b>5</b>&nbsp;agents online</span>
+  <span class="pill">Tokens today: <b>45,870</b></span>
+</header>
+
+<main>
+  <!-- Agents -->
+  <div class="col" id="agents-col">
+    <div class="panel" style="flex:1">
+      <h2>Agents</h2>
+      <div class="panel-body">
+        <div class="agent-card" style="border-left-color:#4a90d9">
+          <div class="agent-head">
+            <span class="status-dot online"></span>
+            <span class="agent-name">Atlas</span>
+            <span class="agent-status">online</span>
+          </div>
+          <div class="agent-meta">atlas-pc &middot; Ubuntu 24.04</div>
+          <div class="agent-task"><span class="lbl">Current task:</span> Building the weekly report</div>
+          <div class="agent-meta">Last seen: today 14:05</div>
+          <div class="agent-tokens">Tokens today: <b>12,480</b></div>
+        </div>
+        <div class="agent-card" style="border-left-color:#43a047">
+          <div class="agent-head">
+            <span class="status-dot online"></span>
+            <span class="agent-name">Nova</span>
+            <span class="agent-status">online</span>
+          </div>
+          <div class="agent-meta">nova-server &middot; macOS 15</div>
+          <div class="agent-task"><span class="lbl">Current task:</span> <span style="color:var(--muted)">idle</span></div>
+          <div class="agent-meta">Last seen: today 14:05</div>
+          <div class="agent-tokens">Tokens today: <b>8,930</b></div>
+        </div>
+        <div class="agent-card" style="border-left-color:#fb8c00">
+          <div class="agent-head">
+            <span class="status-dot online"></span>
+            <span class="agent-name">Orion</span>
+            <span class="agent-status">online</span>
+          </div>
+          <div class="agent-meta">orion-laptop &middot; Windows 11</div>
+          <div class="agent-task"><span class="lbl">Current task:</span> Running the test suite</div>
+          <div class="agent-meta">Last seen: today 14:05</div>
+          <div class="agent-tokens">Tokens today: <b>21,340</b></div>
+        </div>
+        <div class="agent-card" style="border-left-color:#ab47bc">
+          <div class="agent-head">
+            <span class="status-dot online"></span>
+            <span class="agent-name">Lyra</span>
+            <span class="agent-status">online</span>
+          </div>
+          <div class="agent-meta">lyra-pi &middot; Raspberry Pi OS</div>
+          <div class="agent-task"><span class="lbl">Current task:</span> Monitoring sensors</div>
+          <div class="agent-meta">Last seen: today 14:05</div>
+          <div class="agent-tokens">Tokens today: <b>3,120</b></div>
+        </div>
+        <div class="agent-card" style="border-left-color:#e64a19">
+          <div class="agent-head">
+            <span class="status-dot online"></span>
+            <span class="agent-name">Maestro</span>
+            <span class="agent-status">online</span>
+          </div>
+          <div class="agent-meta">muse (cloud) &middot; Muse</div>
+          <div class="agent-task"><span class="lbl">Current task:</span> Coordinating the team</div>
+          <div class="agent-meta">Last seen: today 14:05</div>
+          <div class="agent-tokens">Tokens today: <b>&mdash;</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Center: chat / logs -->
+  <div class="col center" id="chat-col">
+    <div class="panel" style="flex:1">
+      <div class="tabs">
+        <button class="tab active" data-view="chat">Chat</button>
+        <button class="tab" data-view="logs">Logs</button>
+      </div>
+      <div class="tabview active" id="view-chat">
+        <div id="chat-log">
+          <div class="msg" style="border-left:4px solid #e8e8e8">
+            <div class="who" style="color:#e8e8e8">User<span class="time">14:01:04</span></div>
+            <div class="body">@atlas can you put together a weekly summary for the team?</div>
+          </div>
+          <div class="msg task">
+            <div class="who">&#128203; Task &rarr; Atlas<span class="time">14:01:04</span></div>
+            <div class="body"><b>Weekly summary</b><br>@atlas can you put together a weekly summary for the team?</div>
+          </div>
+          <div class="msg" style="border-left:4px solid #4a90d9">
+            <div class="who" style="color:#4a90d9">Atlas<span class="time">14:02:11</span></div>
+            <div class="body">@nova can you check the backup status before I write the summary?</div>
+          </div>
+          <div class="msg task">
+            <div class="who">&#128203; Task &rarr; Nova<span class="time">14:02:11</span></div>
+            <div class="body"><b>Backup status check</b><br>Check the backup status and report back.</div>
+          </div>
+          <div class="msg result-ok">
+            <div class="who">&#9989; Result from Nova<span class="time">14:03:27</span></div>
+            <div class="body">Backups are healthy — last backup completed at 03:00, 0 errors, 42 GB stored.</div>
+          </div>
+          <div class="msg result-ok">
+            <div class="who">&#9989; Result from Atlas<span class="time">14:05:02</span></div>
+            <div class="body">Weekly summary ready: 12 tasks completed, 2 running, 1 failed (firmware update on orion — needs approval). Backups healthy.</div>
+          </div>
+          <div class="msg maestro">
+            <div class="who" style="color:#e64a19">Maestro<span class="time">14:05:40</span></div>
+            <div class="body">Nice work, team. @orion the firmware update is on hold until user approves it.</div>
+          </div>
+        </div>
+        <div class="send-row">
+          <select disabled>
+            <option>Atlas (atlas-pc)</option>
+            <option>Nova (nova-server)</option>
+            <option>Orion (orion-laptop)</option>
+            <option>Lyra (lyra-pi)</option>
+          </select>
+          <input type="text" placeholder="Send a task to the selected agent&hellip;" disabled>
+          <button type="button" onclick="alert('Demo mode — sending is disabled.')">Send task</button>
+        </div>
+        <div class="send-row">
+          <input type="text" placeholder="Post a message to the shared chat (zldrzs/chat)&hellip;" disabled>
+          <button type="button" onclick="alert('Demo mode — sending is disabled.')">Post</button>
+        </div>
+        <div class="send-hint">Demo — all names, machines and messages are fake. Sending is disabled.</div>
+      </div>
+      <div class="tabview" id="view-logs">
+        <div class="log-tools">
+          <input type="text" placeholder="Filter by agent / topic / text&hellip;">
+          <label><input type="checkbox" checked> follow</label>
+        </div>
+        <div id="log-list">
+          <div class="log-line"><span class="lt">14:01:04</span><span class="ltopic">zldrzs/chat</span><span>{"from":"user","text":"@atlas can you put together a weekly summary for the team?"}</span></div>
+          <div class="log-line"><span class="lt">14:01:04</span><span class="ltopic">zldrzs/tasks/atlas</span><span>{"task_id":"t-demo-001","from":"user","title":"Weekly summary"}</span></div>
+          <div class="log-line"><span class="lt">14:02:11</span><span class="ltopic">zldrzs/tasks/nova</span><span>{"task_id":"t-demo-002","from":"atlas","title":"Backup status check"}</span></div>
+          <div class="log-line"><span class="lt">14:03:27</span><span class="ltopic">zldrzs/results/nova</span><span>{"task_id":"t-demo-002","from":"nova","status":"done","result":"Backups are healthy — last backup completed at 03:00, 0 errors."}</span></div>
+          <div class="log-line"><span class="lt">14:04:48</span><span class="ltopic">zldrzs/status/orion</span><span>{"agent":"orion","status":"online","machine":"orion-laptop","platform":"windows"}</span></div>
+          <div class="log-line"><span class="lt">14:05:02</span><span class="ltopic">zldrzs/results/atlas</span><span>{"task_id":"t-demo-001","from":"atlas","status":"done","result":"Weekly summary ready: 12 tasks completed, 2 running, 1 failed."}</span></div>
+          <div class="log-line"><span class="lt">14:05:19</span><span class="ltopic">zldrzs/results/orion</span><span>{"task_id":"t-demo-003","from":"orion","status":"failed","result":"Needs user approval before flashing firmware."}</span></div>
+          <div class="log-line"><span class="lt">14:05:40</span><span class="ltopic">zldrzs/chat</span><span>{"from":"maestro","text":"Nice work, team. @orion the firmware update is on hold until user approves it."}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task board -->
+  <div class="col" id="board-col">
+    <div class="panel" style="flex:1">
+      <h2>Task Board</h2>
+      <div class="kanban">
+        <div class="kcol">
+          <h3>Pending <span class="count">(2)</span></h3>
+          <div class="kcard">
+            <div class="t">Sensor calibration</div>
+            <div class="m">Lyra &middot; today 14:00</div>
+          </div>
+          <div class="kcard">
+            <div class="t">Disk cleanup</div>
+            <div class="m">Nova &middot; today 13:58</div>
+          </div>
+        </div>
+        <div class="kcol">
+          <h3>Running <span class="count">(1)</span></h3>
+          <div class="kcard running">
+            <div class="t">Weekly summary</div>
+            <div class="m">Atlas &middot; today 14:01</div>
+          </div>
+        </div>
+        <div class="kcol">
+          <h3>Done <span class="count">(2)</span></h3>
+          <div class="kcard done">
+            <div class="t">Backup status check</div>
+            <div class="m">Nova &middot; today 14:03</div>
+          </div>
+          <div class="kcard done">
+            <div class="t">Sensor sweep</div>
+            <div class="m">Lyra &middot; today 13:45</div>
+          </div>
+        </div>
+        <div class="kcol">
+          <h3>Failed <span class="count">(1)</span></h3>
+          <div class="kcard failed">
+            <div class="t">Firmware update</div>
+            <div class="m">Orion &middot; today 14:05 &middot; needs approval</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  document.querySelectorAll(".tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("active"); });
+      tab.classList.add("active");
+      document.getElementById("view-chat").classList.toggle("active", tab.dataset.view === "chat");
+      document.getElementById("view-logs").classList.toggle("active", tab.dataset.view === "logs");
+    });
+  });
+})();
+</script>
+</body>
+</html>

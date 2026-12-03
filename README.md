@@ -77,7 +77,7 @@ author's machines (Atlas, Nova, Maestro, Lyra).
 
 | Agent | Machine | Platform |
 |---|---|---|
-| Maestro (maestro) | Muse cloud | Muse |
+| Maestro | Muse cloud | Muse |
 | Atlas | hub | OpenClaw |
 | Nova | worker | OpenClaw |
 | Orion | windows-pc | OpenClaw |

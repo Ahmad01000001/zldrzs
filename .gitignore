@@ -1,0 +1,32 @@
+# ZLDRZS .gitignore — keep the repo clean (code + docs only, no runtime state)
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Node (future TypeScript extensions/dashboard)
+node_modules/
+dist/
+build/
+*.log
+
+# Runtime state (never commit)
+*.db
+*.db-wal
+*.db-shm
+*.log
+.env
+zldrzs.yaml
+*.pid
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local test artifacts
+/tmp/

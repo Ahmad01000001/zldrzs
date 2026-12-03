@@ -1,0 +1,33 @@
+# ZLDRZS — one command starts the whole stack: broker + dashboard.
+#   docker compose up -d
+# Then open http://<this-machine>:8080/
+# No auth in the MVP: the broker listens on the local network / Tailscale only.
+# Auth is open question #2 in PLAN.md — decide before publishing.
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: zldrzs-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"   # MQTT — agents and bridges
+      - "9001:9001"   # WebSockets — the dashboard (later)
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+  dashboard:
+    build: ./server
+    container_name: zldrzs-dashboard
+    restart: unless-stopped
+    ports:
+      - "8080:8080"   # the live dashboard
+    environment:
+      - ZLDRZS_BROKER_HOST=mosquitto
+      - ZLDRZS_BROKER_PORT=1883
+      - ZLDRZS_HTTP_PORT=8080
+      - ZLDRZS_DB_PATH=/app/data/zldrzs.db
+      - ZLDRZS_LOG_PATH=/app/data/server.log
+    volumes:
+      - ./server/data:/app/data
+    depends_on:
+      - mosquitto

@@ -1,0 +1,13 @@
+[Unit]
+Description=ZLDRZS live dashboard server
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/user/ZLDRZS/server
+ExecStart=/usr/bin/python3 /home/user/ZLDRZS/server/zldrzs-server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

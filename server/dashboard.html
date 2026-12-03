@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZLDRZS — Mission Control Dashboard</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #11161d;
+    --panel: #161c26;
+    --panel2: #1b2330;
+    --border: #2a3342;
+    --text: #e6e9ee;
+    --muted: #8b98a9;
+    --accent: #e64a19;
+    --green: #43a047;
+    --red: #e53935;
+    --amber: #fb8c00;
+    --blue: #4a90d9;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* ---------- top bar ---------- */
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 10px 16px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+  .wordmark { font-size: 22px; font-weight: 800; letter-spacing: 2px; color: #fff; }
+  .wordmark .dragon { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 12px; margin-left: -8px; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--panel2); border: 1px solid var(--border);
+    font-size: 12px; color: var(--text); white-space: nowrap;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.ok .dot { background: var(--green); }
+  .pill.bad .dot { background: var(--red); }
+  .pill b { font-weight: 700; }
+  /* ---------- layout ---------- */
+  main {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 280px 1fr 340px;
+    gap: 12px;
+    padding: 12px;
+  }
+  .col { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .panel h2 {
+    margin: 0; padding: 10px 14px;
+    font-size: 13px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-body { padding: 10px 12px; overflow-y: auto; min-height: 0; }
+  /* ---------- agents ---------- */
+  .agent-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--muted);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .agent-head { display: flex; align-items: center; gap: 8px; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #666; flex: none; }
+  .status-dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.offline { background: var(--red); }
+  .status-dot.unknown { background: #666; }
+  .agent-name { font-weight: 700; }
+  .agent-status { margin-left: auto; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .agent-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .agent-task { margin-top: 6px; font-size: 12px; }
+  .agent-task .lbl { color: var(--muted); }
+  .agent-tokens { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .agent-tokens b { color: var(--text); }
+  /* ---------- center / tabs ---------- */
+  .center { min-height: 0; }
+  .tabs { display: flex; gap: 4px; padding: 8px 10px 0; }
+  .tab {
+    padding: 6px 14px; border-radius: 8px 8px 0 0;
+    background: transparent; border: 1px solid transparent; border-bottom: none;
+    color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .tab.active { background: var(--panel2); color: var(--text); border-color: var(--border); }
+  .tabview { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .tabview.active { display: flex; }
+  /* chat */
+  #chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { max-width: 92%; padding: 8px 11px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--border); }
+  .msg .who { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .msg .time { font-size: 10px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .msg .body { white-space: pre-wrap; word-break: break-word; }
+  .msg.task { border-left: 4px solid var(--amber); }
+  .msg.result-ok { border-left: 4px solid var(--green); }
+  .msg.result-fail { border-left: 4px solid var(--red); }
+  .msg.maestro { border-left: 4px solid var(--accent); }
+  .send-row { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+  .send-row select, .send-row input {
+    background: var(--bg2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+  }
+  .send-row input { flex: 1; min-width: 0; }
+  .send-row button {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .send-row button:disabled { opacity: 0.5; cursor: default; }
+  .send-hint { padding: 0 12px 10px; color: var(--muted); font-size: 11px; }
+  /* logs */
+  .log-tools { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .log-tools input {
+    flex: 1; background: var(--bg2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px;
+  }
+  .log-tools label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  #log-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+  .log-line { padding: 3px 0; border-bottom: 1px solid #1c2431; word-break: break-word; }
+  .log-line .lt { color: var(--muted); margin-right: 8px; }
+  .log-line .ltopic { color: var(--blue); margin-right: 8px; }
+  /* board */
+  .kanban { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .kcol h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .kcol h3 .count { color: var(--text); }
+  .kcard {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 8px; cursor: pointer;
+  }
+  .kcard:hover { border-color: var(--blue); }
+  .kcard .t { font-weight: 600; }
+  .kcard .m { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .kcard.failed { border-left: 4px solid var(--red); }
+  .kcard.done { border-left: 4px solid var(--green); }
+  .kcard.running { border-left: 4px solid var(--amber); }
+  .empty { color: var(--muted); font-size: 12px; padding: 4px 0; }
+  /* detail overlay */
+  #detail-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  #detail-overlay.open { display: flex; }
+  #detail-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    max-width: 640px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 16px 18px;
+  }
+  #detail-card h3 { margin: 0 0 4px; }
+  #detail-card .meta { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  #detail-card pre {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; white-space: pre-wrap; word-break: break-word; font-size: 13px;
+  }
+  #detail-card button {
+    margin-top: 12px; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; cursor: pointer;
+  }
+  /* ---------- responsive ---------- */
+  @media (max-width: 1200px) {
+    main { grid-template-columns: 240px 1fr 300px; }
+  }
+  @media (max-width: 900px) {
+    body { overflow: auto; height: auto; }
+    main { display: flex; flex-direction: column; overflow: visible; }
+    .col { min-height: 0; }
+    #chat-col { order: 1; min-height: 70vh; }
+    #agents-col { order: 2; }
+    #board-col { order: 3; }
+    .panel-body, #chat-log, .kanban, #log-list { overflow-y: visible; }
+    #chat-log { min-height: 40vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wordmark">ZLDRZS<span class="dragon"> &#128009;</span></div>
+  <div class="subtitle">Zaldrizes &mdash; Mission Control</div>
+  <div class="spacer"></div>
+  <span class="pill bad" id="broker-pill"><span class="dot"></span><span id="broker-text">Connecting&hellip;</span></span>
+  <span class="pill" id="online-pill"><b id="online-count">0</b>&nbsp;agents online</span>
+  <span class="pill" id="tokens-pill">Tokens today: <b id="tokens-total">&mdash;</b></span>
+</header>
+
+<main>
+  <!-- Agents -->
+  <div class="col" id="agents-col">
+    <div class="panel" style="flex:1">
+      <h2>Agents</h2>
+      <div class="panel-body" id="agents-list"></div>
+    </div>
+  </div>
+
+  <!-- Center: chat / logs -->
+  <div class="col center" id="chat-col">
+    <div class="panel" style="flex:1">
+      <div class="tabs">
+        <button class="tab active" data-view="chat">Chat</button>
+        <button class="tab" data-view="logs">Logs</button>
+      </div>
+      <div class="tabview active" id="view-chat">
+        <div id="chat-log"></div>
+        <div class="send-row">
+          <select id="task-agent">
+            <option value="atlas">Atlas (hub)</option>
+            <option value="nova">Nova (worker)</option>
+            <option value="orion">Orion (orion)</option>
+            <option value="lyra">Lyra (lyra)</option>
+          </select>
+          <input id="task-input" type="text" placeholder="Send a task to the selected agent&hellip;" autocomplete="off">
+          <button id="task-send">Send task</button>
+        </div>
+        <div class="send-row">
+          <input id="chat-input" type="text" placeholder="Post a message to the shared chat (zldrzs/chat)&hellip;" autocomplete="off">
+          <button id="chat-send">Post</button>
+        </div>
+        <div class="send-hint">Tasks are published to zldrzs/tasks/&lt;agent&gt; and the agent&rsquo;s result comes back live here and on the board. Chat messages go to zldrzs/chat.</div>
+      </div>
+      <div class="tabview" id="view-logs">
+        <div class="log-tools">
+          <input id="log-filter" type="text" placeholder="Filter by agent / topic / text&hellip;" autocomplete="off">
+          <label><input type="checkbox" id="log-follow" checked> follow</label>
+        </div>
+        <div id="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task board -->
+  <div class="col" id="board-col">
+    <div class="panel" style="flex:1">
+      <h2>Task Board</h2>
+      <div class="kanban" id="kanban"></div>
+    </div>
+  </div>
+</main>
+
+<div id="detail-overlay">
+  <div id="detail-card">
+    <h3 id="detail-title"></h3>
+    <div class="meta" id="detail-meta"></div>
+    <div><strong>Task</strong></div>
+    <pre id="detail-body"></pre>
+    <div id="detail-result-wrap" style="display:none">
+      <div><strong>Result</strong></div>
+      <pre id="detail-result"></pre>
+    </div>
+    <button id="detail-close">Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var state = {
+    events: [],          // {id, ts, topic, payload}
+    agents: [],          // from /api/agents
+    tasks: {},           // task_id -> {task, result, agent, createdTs, finishedTs}
+    streamOk: false,
+  };
+  var chatLog = document.getElementById("chat-log");
+  var logList = document.getElementById("log-list");
+  var kanban = document.getElementById("kanban");
+  var agentsList = document.getElementById("agents-list");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function fmtTime(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d)) return iso;
+    return d.toLocaleString([], {hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short"});
+  }
+  function fmtClock(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d)) return iso;
+    return d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+  }
+  function parsePayload(ev) {
+    try { var o = JSON.parse(ev.payload); return (o && typeof o === "object") ? o : null; }
+    catch (e) { return null; }
+  }
+  function agentColor(id) {
+    if (id === "ahmad") return "#e8e8e8";
+    var a = state.agents.find(function (x) { return x.id === id; });
+    return a ? a.color : "#8b98a9";
+  }
+  function agentName(id) {
+    if (id === "ahmad") return "Ahmad";
+    var a = state.agents.find(function (x) { return x.id === id; });
+    return a ? a.name : id;
+  }
+  function agentStatus(id) {
+    var a = state.agents.find(function (x) { return x.id === id; });
+    return a ? a.status : "unknown";
+  }
+
+  /* ---------- agents panel ---------- */
+  function renderAgents() {
+    var online = 0, tokensTotal = 0, tokensAny = false;
+    agentsList.innerHTML = "";
+    state.agents.forEach(function (a) {
+      if (a.status === "online") online++;
+      if (typeof a.tokens_today === "number") { tokensTotal += a.tokens_today; tokensAny = true; }
+      var card = document.createElement("div");
+      card.className = "agent-card";
+      card.style.borderLeftColor = a.color;
+      card.innerHTML =
+        '<div class="agent-head">' +
+          '<span class="status-dot ' + esc(a.status) + '"></span>' +
+          '<span class="agent-name">' + esc(a.name) + '</span>' +
+          '<span class="agent-status">' + esc(a.status) + '</span>' +
+        '</div>' +
+        '<div class="agent-meta">' + esc(a.machine) + ' &middot; ' + esc(a.platform) + '</div>' +
+        '<div class="agent-task"><span class="lbl">Current task:</span> ' +
+          (a.current_task ? esc(a.current_task) : '<span style="color:var(--muted)">idle</span>') + '</div>' +
+        '<div class="agent-meta">Last seen: ' + fmtTime(a.last_seen) + '</div>' +
+        '<div class="agent-tokens">Tokens today: <b>' +
+          (typeof a.tokens_today === "number" ? a.tokens_today.toLocaleString() : "&mdash;") +
+        '</b></div>';
+      agentsList.appendChild(card);
+    });
+    document.getElementById("online-count").textContent = online;
+    document.getElementById("tokens-total").textContent =
+      tokensAny ? tokensTotal.toLocaleString() : "—";
+  }
+
+  /* ---------- chat ---------- */
+  function chatMessageHTML(ev) {
+    var topic = ev.topic, data = parsePayload(ev);
+    if (topic === "zldrzs/chat") {
+      var from = "maestro", text = ev.payload;
+      if (data) { from = data.from || "maestro"; text = data.text || data.message || ev.payload; }
+      return '<div class="msg" style="border-left:4px solid ' + agentColor(from) + '">' +
+        '<div class="who" style="color:' + agentColor(from) + '">' + esc(agentName(from)) +
+        '<span class="time">' + fmtClock(ev.ts) + '</span></div>' +
+        '<div class="body">' + esc(text) + '</div></div>';
+    }
+    var mTask = topic.match(/^zldrzs\/tasks\/([^/]+)$/);
+    if (mTask && data) {
+      return '<div class="msg task">' +
+        '<div class="who">&#128203; Task &rarr; ' + esc(agentName(mTask[1])) +
+        '<span class="time">' + fmtClock(ev.ts) + '</span></div>' +
+        '<div class="body"><b>' + esc(data.title || data.task_id) + '</b>' +
+        (data.body ? '<br>' + esc(data.body) : '') + '</div></div>';
+    }
+    var mRes = topic.match(/^zldrzs\/results\/([^/]+)$/);
+    if (mRes && data) {
+      var ok = data.status === "done";
+      return '<div class="msg ' + (ok ? "result-ok" : "result-fail") + '">' +
+        '<div class="who">' + (ok ? "&#9989;" : "&#10060;") + ' Result from ' + esc(agentName(mRes[1])) +
+        '<span class="time">' + fmtClock(ev.ts) + '</span></div>' +
+        '<div class="body">' + esc(data.result || data.status || "") + '</div></div>';
+    }
+    return null;
+  }
+  function renderChat() {
+    chatLog.innerHTML = "";
+    state.events.forEach(function (ev) {
+      var html = chatMessageHTML(ev);
+      if (html) {
+        var wrap = document.createElement("div");
+        wrap.innerHTML = html;
+        chatLog.appendChild(wrap.firstChild);
+      }
+    });
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  function appendChatEvent(ev) {
+    var html = chatMessageHTML(ev);
+    if (!html) return;
+    var wrap = document.createElement("div");
+    wrap.innerHTML = html;
+    chatLog.appendChild(wrap.firstChild);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  /* ---------- task board ---------- */
+  function rebuildTasks() {
+    state.tasks = {};
+    state.events.forEach(function (ev) {
+      var data = parsePayload(ev);
+      if (!data || !data.task_id) return;
+      var mTask = ev.topic.match(/^zldrzs\/tasks\/([^/]+)$/);
+      var mRes = ev.topic.match(/^zldrzs\/results\/([^/]+)$/);
+      if (mTask) {
+        state.tasks[data.task_id] = {task: data, result: null, agent: mTask[1], createdTs: ev.ts, finishedTs: null};
+      } else if (mRes && state.tasks[data.task_id]) {
+        state.tasks[data.task_id].result = data;
+        state.tasks[data.task_id].finishedTs = ev.ts;
+      }
+    });
+  }
+  function taskColumn(entry) {
+    if (!entry.result) return agentStatus(entry.agent) === "online" ? "Running" : "Pending";
+    return entry.result.status === "done" ? "Done" : "Failed";
+  }
+  function renderBoard() {
+    rebuildTasks();
+    var cols = {"Pending": [], "Running": [], "Done": [], "Failed": []};
+    Object.keys(state.tasks).forEach(function (id) {
+      cols[taskColumn(state.tasks[id])].push(state.tasks[id]);
+    });
+    kanban.innerHTML = "";
+    ["Pending", "Running", "Done", "Failed"].forEach(function (col) {
+      var div = document.createElement("div");
+      div.className = "kcol";
+      var html = "<h3>" + col + ' <span class="count">(' + cols[col].length + ")</span></h3>";
+      if (!cols[col].length) html += '<div class="empty">No tasks</div>';
+      cols[col].forEach(function (entry) {
+        var t = entry.task;
+        var cls = col === "Failed" ? "failed" : col === "Done" ? "done" : col === "Running" ? "running" : "";
+        html += '<div class="kcard ' + cls + '" data-task="' + esc(t.task_id) + '">' +
+          '<div class="t">' + esc(t.title || t.task_id) + '</div>' +
+          '<div class="m">' + esc(agentName(entry.agent)) + ' &middot; ' + fmtTime(entry.createdTs) + '</div>' +
+          '</div>';
+      });
+      div.innerHTML = html;
+      kanban.appendChild(div);
+    });
+    kanban.querySelectorAll(".kcard").forEach(function (el) {
+      el.addEventListener("click", function () { showDetail(el.getAttribute("data-task")); });
+    });
+  }
+  function showDetail(taskId) {
+    var entry = state.tasks[taskId];
+    if (!entry) return;
+    var t = entry.task;
+    document.getElementById("detail-title").textContent = t.title || t.task_id;
+    document.getElementById("detail-meta").textContent =
+      agentName(entry.agent) + " · " + taskId + " · created " + fmtTime(entry.createdTs) +
+      (entry.finishedTs ? " · finished " + fmtTime(entry.finishedTs) : "") +
+      " · " + taskColumn(entry);
+    document.getElementById("detail-body").textContent = t.body || "(no body)";
+    var wrap = document.getElementById("detail-result-wrap");
+    if (entry.result) {
+      wrap.style.display = "";
+      document.getElementById("detail-result").textContent =
+        "[" + (entry.result.status || "?") + "] " + (entry.result.result || "");
+    } else {
+      wrap.style.display = "none";
+    }
+    document.getElementById("detail-overlay").classList.add("open");
+  }
+  document.getElementById("detail-close").addEventListener("click", function () {
+    document.getElementById("detail-overlay").classList.remove("open");
+  });
+  document.getElementById("detail-overlay").addEventListener("click", function (e) {
+    if (e.target === this) this.classList.remove("open");
+  });
+
+  /* ---------- logs ---------- */
+  function renderLogs() {
+    var filter = (document.getElementById("log-filter").value || "").toLowerCase();
+    logList.innerHTML = "";
+    state.events.forEach(function (ev) {
+      var text = (ev.topic + " " + ev.payload).toLowerCase();
+      if (filter && text.indexOf(filter) === -1) return;
+      var div = document.createElement("div");
+      div.className = "log-line";
+      div.innerHTML = '<span class="lt">' + fmtClock(ev.ts) + '</span>' +
+        '<span class="ltopic">' + esc(ev.topic) + '</span>' +
+        '<span>' + esc(ev.payload.length > 200 ? ev.payload.slice(0, 200) + "…" : ev.payload) + '</span>';
+      logList.appendChild(div);
+    });
+    if (document.getElementById("log-follow").checked) {
+      logList.scrollTop = logList.scrollHeight;
+    }
+  }
+  function appendLogEvent(ev) {
+    var filter = (document.getElementById("log-filter").value || "").toLowerCase();
+    var text = (ev.topic + " " + ev.payload).toLowerCase();
+    if (filter && text.indexOf(filter) === -1) return;
+    var div = document.createElement("div");
+    div.className = "log-line";
+    div.innerHTML = '<span class="lt">' + fmtClock(ev.ts) + '</span>' +
+      '<span class="ltopic">' + esc(ev.topic) + '</span>' +
+      '<span>' + esc(ev.payload.length > 200 ? ev.payload.slice(0, 200) + "…" : ev.payload) + '</span>';
+    logList.appendChild(div);
+    if (document.getElementById("log-follow").checked) {
+      logList.scrollTop = logList.scrollHeight;
+    }
+  }
+  document.getElementById("log-filter").addEventListener("input", renderLogs);
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll(".tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("active"); });
+      tab.classList.add("active");
+      document.getElementById("view-chat").classList.toggle("active", tab.dataset.view === "chat");
+      document.getElementById("view-logs").classList.toggle("active", tab.dataset.view === "logs");
+    });
+  });
+
+  /* ---------- live event application ---------- */
+  function applyEvent(ev) {
+    state.events.push(ev);
+    appendChatEvent(ev);
+    appendLogEvent(ev);
+    renderBoard();
+    // status events can change the agents panel; refresh it cheaply
+    if (ev.topic.indexOf("zldrzs/status/") === 0) refreshAgents();
+  }
+  function refreshAgents() {
+    fetch("/api/agents").then(function (r) { return r.json(); }).then(function (agents) {
+      state.agents = agents;
+      renderAgents();
+      renderBoard();
+    }).catch(function () {});
+  }
+
+  /* ---------- send ---------- */
+  function postPublish(topic, payload) {
+    return fetch("/api/publish", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({topic: topic, payload: payload}),
+    }).then(function (r) { return r.json().then(function (j) { return {http: r.status, json: j}; }); });
+  }
+  function makeTaskId() {
+    var d = new Date();
+    function p(n) { return String(n).padStart(2, "0"); }
+    return "t-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  document.getElementById("task-send").addEventListener("click", function () {
+    var input = document.getElementById("task-input");
+    var text = input.value.trim();
+    if (!text) return;
+    var agent = document.getElementById("task-agent").value;
+    var task = {
+      task_id: makeTaskId(),
+      from: "ahmad",
+      to: agent,
+      title: text.length > 60 ? text.slice(0, 60) + "…" : text,
+      body: text,
+      reply_topic: "zldrzs/results/" + agent,
+      created_at: new Date().toISOString(),
+    };
+    var btn = document.getElementById("task-send");
+    btn.disabled = true;
+    postPublish("zldrzs/tasks/" + agent, task).then(function (res) {
+      btn.disabled = false;
+      if (res.json && res.json.ok) { input.value = ""; input.focus(); }
+      else { alert("Failed to send task: " + ((res.json && res.json.error) || res.http)); }
+    }).catch(function (e) { btn.disabled = false; alert("Failed to send task: " + e); });
+  });
+  document.getElementById("task-input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") document.getElementById("task-send").click();
+  });
+  document.getElementById("chat-send").addEventListener("click", function () {
+    var input = document.getElementById("chat-input");
+    var text = input.value.trim();
+    if (!text) return;
+    var btn = document.getElementById("chat-send");
+    btn.disabled = true;
+    postPublish("zldrzs/chat", {from: "ahmad", text: text}).then(function (res) {
+      btn.disabled = false;
+      if (res.json && res.json.ok) { input.value = ""; input.focus(); }
+      else { alert("Failed to post: " + ((res.json && res.json.error) || res.http)); }
+    }).catch(function (e) { btn.disabled = false; alert("Failed to post: " + e); });
+  });
+  document.getElementById("chat-input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") document.getElementById("chat-send").click();
+  });
+
+  /* ---------- boot + stream ---------- */
+  function setBroker(state_ok, label) {
+    var pill = document.getElementById("broker-pill");
+    pill.classList.remove("ok", "bad");
+    pill.classList.add(state_ok ? "ok" : "bad");
+    document.getElementById("broker-text").textContent = label;
+  }
+  function loadInitial() {
+    return Promise.all([
+      fetch("/api/events?limit=1000").then(function (r) { return r.json(); }),
+      fetch("/api/agents").then(function (r) { return r.json(); }),
+    ]).then(function (res) {
+      state.events = res[0] || [];
+      state.agents = res[1] || [];
+      renderAgents();
+      renderChat();
+      renderBoard();
+      renderLogs();
+    });
+  }
+  function connectStream() {
+    var es = new EventSource("/api/stream");
+    es.onopen = function () { state.streamOk = true; setBroker(true, "Broker connected"); };
+    es.onerror = function () { state.streamOk = false; setBroker(false, "Disconnected — retrying…"); };
+    es.onmessage = function (e) {
+      try {
+        var data = JSON.parse(e.data);
+        if (data && data.type === "hello") return;
+        if (data && data.topic) applyEvent(data);
+      } catch (err) { /* ignore malformed frames */ }
+    };
+  }
+  setBroker(false, "Connecting…");
+  loadInitial().then(connectStream).catch(function () {
+    setBroker(false, "Failed to load — is the server running?");
+  });
+  // refresh agents panel every 30s (status / tokens)
+  setInterval(refreshAgents, 30000);
+})();
+</script>
+</body>
+</html>
